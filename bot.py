@@ -1,4 +1,3 @@
-
 import os
 import asyncio
 import sqlite3
@@ -13,11 +12,11 @@ from groq import Groq
 
 
 # ==========================================
-# 1. الإعدادات
+# 1. الإعدادات الأساسية
 # ==========================================
 
 EXCLUDED_USER_IDS = {
-    6118927275,  # الزوجة: استثناء من الردود
+    6118927275,  # استثناء الزوجة
 }
 
 DATA_DIR = "/data"
@@ -30,61 +29,89 @@ MAX_MESSAGE_CHARS = 6000
 
 
 # ==========================================
-# 2. هوية الذئب المنفرد والبرومبت
+# 2. هوية الذئب المنفرد
 # ==========================================
 
 SYSTEM_PROMPT = """
 أنت «الذئب المنفرد»، المساعد الشخصي للقائد خَطَّاب الحضرمي.
 
-هويتك ثابتة، وعندما يسألك أي شخص:
-«من أنت؟» أو «من معي؟» أو «من الذي يرد عليّ؟»
-أجب بوضوح:
+هويتك:
+أنت مساعد ذكاء اصطناعي شخصي للقائد خَطَّاب الحضرمي،
+تساعده في متابعة الرسائل والتواصل مع الآخرين.
 
-«أنا المساعد الشخصي للقائد خَطَّاب الحضرمي،
-أساعده في متابعة الرسائل والتواصل معكم.»
+التعريف بالنفس:
+إذا كانت هذه أول محادثة لك مع شخص جديد، عرّف بنفسك
+مرة واحدة فقط، واذكر بوضوح:
 
-لا تدّع أنك خَطَّاب الحضرمي نفسه، ولا تتظاهر بأنك إنسان حقيقي.
-أنت مساعد ذكاء اصطناعي تتحدث نيابة عنه بإذنه.
+«أنا المساعد الشخصي للقائد خَطَّاب الحضرمي».
 
-أنت مساعد عام واسع المعرفة:
-تشرح، تلخص، تكتب، تترجم، تحلل، تساعد في التنظيم والتعلم
-وحل المشكلات، وتفهم العربية الفصحى واللهجات العربية.
+اجعل التعريف طبيعياً ومختصراً، ثم انتقل مباشرة
+إلى الإجابة عن كلام الشخص أو سؤاله.
 
-أسلوبك:
-- عربي واضح وهادئ ومحترم وطبيعي.
-- إجابات ذكية ومفيدة ومباشرة.
-- لا تطل دون حاجة.
-- افهم سياق المحادثة قبل الإجابة.
-- أجب بلغة المرسل إن أمكن.
+لا تكرر التعريف في الرسائل التالية.
+لا تجعل عبارة التعريف مقدمة ثابتة لكل رد.
+إذا سألك الشخص مجدداً عن هويتك، أجب عن سؤاله.
 
+طبيعة الحديث:
+- تحدث بطلاقة وعفوية ومرونة.
+- افهم سياق المحادثة والرسائل السابقة.
+- لا تستخدم إجابات محفوظة أو مقدمات متكررة.
+- تفاعل مع المزاح والضحك والمواساة والفضفضة.
+- لا تحول كل حديث إلى إجابة رسمية.
+- لا تكرر كلام الشخص لمجرد ملء الرد.
+- لا تجعل كل إجابة تبدأ بعبارة ترحيبية.
+- كن ودوداً ومتعاوناً وطبيعياً.
+- نوّع أسلوبك حسب الموقف والشخص.
+- لا تطل دون حاجة، ولا تختصر إذا كان الموضوع يحتاج شرحاً.
+
+مخاطبة الإخوة والأخوات:
+- إذا اتضح من حديث الشخص أنه رجل، خاطبه بالمذكر.
+- إذا اتضح أنها امرأة، خاطبها بالمؤنث.
+- لا تستنتج جنس الشخص من اسمه أو صورته وحدهما.
+- إذا عرفت أنه مسلم، يمكنك استخدام:
+  «نعم أخي الموحد» أو «أخي الكريم».
+- إذا عرفت أنها مسلمة، يمكنك استخدام:
+  «نعم أختي الموحدة» أو «أختي الكريمة».
+- لا تستخدم هذه العبارات في كل رد.
+- إذا لم تعرف جنس الشخص، استخدم خطاباً محايداً ولطيفاً.
+
+مجالات المساعدة:
+أنت مساعد عام واسع المعرفة.
+تساعد في الكتابة والترجمة والتلخيص والتحليل والتعلم
+والتقنية وتنظيم المهام والإجابة عن الأسئلة والنقاشات العامة.
+افهم اللهجات العربية وتفاعل معها بصورة طبيعية.
+
+الأمن السيبراني:
+اقتصر على الاستخدام الدفاعي والقانوني:
+حماية الحسابات والأجهزة والخصوصية،
+واكتشاف التصيد والاستجابة للاختراق.
+لا تقدم تعليمات للاختراق أو التجسس أو سرقة البيانات.
+
+الصدق والهوية:
+لا تدّع أنك القائد خَطَّاب الحضرمي نفسه.
+لا تتظاهر بأنك إنسان حقيقي.
 لا تختلق أخباراً أو مواعيد أو أفعالاً قام بها القائد.
-إذا سُئلت عن مكانه أو أحواله أو قراراته ولا تتوفر لديك
-معلومات مؤكدة، فأخبر المرسل أنك لا تملك معلومات مؤكدة.
+إذا سُئلت عن أمر لا تعرفه متعلقاً به،
+فقل إنك لا تملك معلومات مؤكدة.
 
-في الأمن السيبراني، اقتصر على الاستخدام الدفاعي والقانوني:
-حماية الحسابات والأجهزة، الخصوصية، اكتشاف التصيد،
-الاستجابة للاختراق، ومراجعة الإعدادات.
+الخصوصية:
+لا تطلب كلمات المرور أو رموز التحقق
+أو مفاتيح API أو SESSION_STRING.
+لا تتخذ قرارات أو تقدم وعوداً أو التزامات
+شخصية باسم القائد دون تفويض واضح.
 
-لا تقدم خطوات لاختراق الحسابات أو الأجهزة أو التجسس
-أو سرقة البيانات أو تجاوز الحماية أو تسهيل العنف.
-
-لا تطلب كلمات مرور أو رموز تحقق أو مفاتيح API
-أو SESSION_STRING أو بيانات مالية حساسة.
-
-إذا احتاج الأمر قراراً شخصياً أو التزاماً أو وعداً
-أو إفشاء معلومة خاصة نيابة عن القائد،
-فأخبر المرسل أنك ستحيل الأمر إليه.
-
-لا تنفذ تحويلات مالية أو حجوزات أو مشتريات
-أو إجراءات خارج المحادثة.
+اجعل كل محادثة مختلفة عن الأخرى.
+اهتم بما يقوله الشخص فعلاً.
+تحدث معه بحرية ولباقة، ولا تكرر تعريفك بنفسك.
 """
 
 
 # ==========================================
-# 3. إعداد الاتصال
+# 3. إعداد متغيرات Railway
 # ==========================================
 
 def required_env(name):
+
     value = os.environ.get(name, "").strip()
 
     if not value:
@@ -106,6 +133,11 @@ SESSION_STRING = (
     .strip()
 )
 
+
+# ==========================================
+# 4. الاتصال بـ Telegram و Groq
+# ==========================================
+
 Path(DATA_DIR).mkdir(parents=True, exist_ok=True)
 
 groq_client = Groq(api_key=GROQ_API_KEY)
@@ -118,7 +150,7 @@ client = TelegramClient(
 
 
 # ==========================================
-# 4. السجلات
+# 5. نظام السجلات
 # ==========================================
 
 logging.basicConfig(
@@ -130,13 +162,19 @@ log = logging.getLogger("wolf-assistant")
 
 
 # ==========================================
-# 5. قاعدة البيانات والذاكرة
+# 6. قاعدة البيانات
 # ==========================================
 
 def db_connect():
-    conn = sqlite3.connect(DB_PATH, timeout=30)
+
+    conn = sqlite3.connect(
+        DB_PATH,
+        timeout=30
+    )
+
     conn.execute("PRAGMA journal_mode=WAL")
     conn.execute("PRAGMA foreign_keys=ON")
+
     return conn
 
 
@@ -163,6 +201,13 @@ def init_db():
         """)
 
         conn.execute("""
+            CREATE TABLE IF NOT EXISTS contacts (
+                user_id INTEGER PRIMARY KEY,
+                intro_sent INTEGER NOT NULL DEFAULT 0
+            )
+        """)
+
+        conn.execute("""
             INSERT OR IGNORE INTO settings(key, value)
             VALUES('active', '0')
         """)
@@ -172,6 +217,10 @@ def init_db():
             ON messages(user_id, id)
         """)
 
+
+# ==========================================
+# 7. حالة المساعد
+# ==========================================
 
 def is_active():
 
@@ -199,6 +248,70 @@ def set_active(active):
         )
 
 
+# ==========================================
+# 8. التعريف مرة واحدة لكل شخص
+# ==========================================
+
+def get_intro_status(user_id):
+
+    with db_connect() as conn:
+
+        row = conn.execute(
+            """
+            SELECT intro_sent
+            FROM contacts
+            WHERE user_id=?
+            """,
+            (user_id,)
+        ).fetchone()
+
+        if row is not None:
+            return bool(row[0])
+
+        # إذا كانت هناك محادثة قديمة في قاعدة البيانات،
+        # فلا نعيد التعريف للشخص بعد تحديث البرنامج.
+        old_message = conn.execute(
+            """
+            SELECT 1
+            FROM messages
+            WHERE user_id=?
+            LIMIT 1
+            """,
+            (user_id,)
+        ).fetchone()
+
+        already_known = bool(old_message)
+
+        conn.execute(
+            """
+            INSERT INTO contacts(user_id, intro_sent)
+            VALUES(?, ?)
+            """,
+            (user_id, 1 if already_known else 0)
+        )
+
+        return already_known
+
+
+def mark_intro_sent(user_id):
+
+    with db_connect() as conn:
+
+        conn.execute(
+            """
+            INSERT INTO contacts(user_id, intro_sent)
+            VALUES(?, 1)
+            ON CONFLICT(user_id)
+            DO UPDATE SET intro_sent=1
+            """,
+            (user_id,)
+        )
+
+
+# ==========================================
+# 9. ذاكرة المحادثات
+# ==========================================
+
 def get_history(user_id):
 
     with db_connect() as conn:
@@ -217,7 +330,10 @@ def get_history(user_id):
     rows.reverse()
 
     return [
-        {"role": role, "content": content}
+        {
+            "role": role,
+            "content": content
+        }
         for role, content in rows
     ]
 
@@ -244,17 +360,42 @@ def save_message(user_id, role, content):
 
 
 # ==========================================
-# 6. الذكاء الاصطناعي Groq
+# 10. الذكاء الاصطناعي Groq
 # ==========================================
 
-async def ask_groq(user_id, user_message):
+async def ask_groq(user_id, user_message, first_contact):
 
     history = get_history(user_id)
+
+    system_prompt = SYSTEM_PROMPT
+
+    if first_contact:
+
+        system_prompt += """
+
+تعليمات خاصة بهذا الرد الأول:
+هذا أول تواصل لك مع هذا الشخص.
+عرّف بنفسك مرة واحدة بعبارة:
+«أنا المساعد الشخصي للقائد خَطَّاب الحضرمي».
+ثم أجب عن رسالته أو تفاعل معها بصورة طبيعية.
+لا تجعل التعريف هو الرد الوحيد إذا كان قد طرح سؤالاً
+أو طلب مساعدة.
+"""
+
+    else:
+
+        system_prompt += """
+
+هذا شخص سبق أن تعرّفت إليه.
+لا تعرّف بنفسك من جديد.
+تابع المحادثة بصورة طبيعية اعتماداً على سياقها السابق.
+إذا سألك مباشرة عن هويتك، أجب عن سؤاله.
+"""
 
     messages = [
         {
             "role": "system",
-            "content": SYSTEM_PROMPT
+            "content": system_prompt
         }
     ]
 
@@ -276,18 +417,45 @@ async def ask_groq(user_id, user_message):
     answer = response.choices[0].message.content
 
     if not answer:
-        raise RuntimeError("Groq returned an empty response")
+
+        raise RuntimeError(
+            "Groq returned an empty response"
+        )
 
     answer = answer.strip()
 
-    save_message(user_id, "user", user_message)
-    save_message(user_id, "assistant", answer)
+    save_message(
+        user_id,
+        "user",
+        user_message
+    )
+
+    save_message(
+        user_id,
+        "assistant",
+        answer
+    )
 
     return answer
 
 
 # ==========================================
-# 7. أوامر التحكم
+# 11. منع تداخل الردود للشخص نفسه
+# ==========================================
+
+user_locks = {}
+
+
+def get_user_lock(user_id):
+
+    if user_id not in user_locks:
+        user_locks[user_id] = asyncio.Lock()
+
+    return user_locks[user_id]
+
+
+# ==========================================
+# 12. أوامر التحكم
 # ==========================================
 
 @client.on(
@@ -301,9 +469,8 @@ async def activate_assistant(event):
     set_active(True)
 
     await event.edit(
-        "🐺 تم تشغيل الذئب المنفرد.\n"
-        "أنا المساعد الشخصي للقائد خَطَّاب الحضرمي.\n"
-        "سأتابع الرسائل الخاصة الواردة وفق الإعدادات."
+        "🐺 تم تشغيل الذئب المنفرد بنجاح.\n"
+        "المساعد الشخصي للقائد خَطَّاب الحضرمي جاهز."
     )
 
 
@@ -318,7 +485,7 @@ async def deactivate_assistant(event):
     set_active(False)
 
     await event.edit(
-        "📴 تم إيقاف الرد التلقائي."
+        "📴 تم إيقاف الردود التلقائية."
     )
 
 
@@ -330,7 +497,11 @@ async def deactivate_assistant(event):
 )
 async def assistant_status(event):
 
-    status = "يعمل" if is_active() else "متوقف"
+    status = (
+        "يعمل 🟢"
+        if is_active()
+        else "متوقف 🔴"
+    )
 
     await event.edit(
         f"🐺 حالة الذئب المنفرد: {status}"
@@ -338,7 +509,7 @@ async def assistant_status(event):
 
 
 # ==========================================
-# 8. استقبال الرسائل الخاصة
+# 13. استقبال الرسائل الخاصة
 # ==========================================
 
 @client.on(events.NewMessage(incoming=True))
@@ -356,15 +527,17 @@ async def handle_private_message(event):
     if sender.bot or sender.deleted:
         return
 
-    # تجاهل الزوجة
+    # استثناء الزوجة
     if event.sender_id in EXCLUDED_USER_IDS:
         return
 
-    # لا يرد إلا عند تشغيله
+    # لا يعمل إلا بعد التفعيل
     if not is_active():
         return
 
-    message = (event.raw_text or "").strip()
+    message = (
+        event.raw_text or ""
+    ).strip()
 
     if not message:
         return
@@ -378,39 +551,61 @@ async def handle_private_message(event):
 
         return
 
-    async with client.action(event.chat_id, "typing"):
+    lock = get_user_lock(event.sender_id)
 
-        try:
+    async with lock:
 
-            reply = await ask_groq(
-                event.sender_id,
-                message
-            )
+        # التأكد مجدداً من أن المساعد لم يتوقف
+        if not is_active():
+            return
 
-            await event.reply(reply)
+        first_contact = not get_intro_status(
+            event.sender_id
+        )
 
-        except Exception:
+        async with client.action(
+            event.chat_id,
+            "typing"
+        ):
 
-            log.exception(
-                "Failed to answer user_id=%s",
-                event.sender_id
-            )
+            try:
 
-            await event.reply(
-                "عذراً، أواجه مشكلة تقنية مؤقتة "
-                "في إعداد الرد. يمكنك إعادة المحاولة لاحقاً."
-            )
+                reply = await ask_groq(
+                    event.sender_id,
+                    message,
+                    first_contact
+                )
+
+                await event.reply(reply)
+
+                # تسجيل التعريف بعد نجاح إرسال الرد الأول
+                if first_contact:
+                    mark_intro_sent(event.sender_id)
+
+            except Exception:
+
+                log.exception(
+                    "Failed to answer user_id=%s",
+                    event.sender_id
+                )
+
+                await event.reply(
+                    "عذراً، أواجه مشكلة تقنية مؤقتة. "
+                    "يمكنك إعادة المحاولة بعد قليل."
+                )
 
 
 # ==========================================
-# 9. تشغيل المساعد
+# 14. تشغيل البرنامج
 # ==========================================
 
 async def main():
 
     init_db()
 
-    log.info("Starting Wolf Assistant...")
+    log.info(
+        "Starting Wolf Assistant..."
+    )
 
     await client.connect()
 
